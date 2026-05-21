@@ -1,0 +1,50 @@
+echo-verse/                     # 🌍 根目录（唯一的 Git 仓库）
+├── apps/                       # 【应用层】存放面向用户的独立应用
+│   ├── admin-web/              # Web管理后台 (Vue3 + Vite + Element Plus)
+│   │   ├── public/             # 静态资源（如favicon等）
+│   │   ├── src/                # 前端源码
+│   │   │   ├── api/            # 对接后端的接口请求封装
+│   │   │   ├── assets/         # 样式、图片等资源
+│   │   │   ├── components/     # 通用组件（如角色卡片、表单控件）
+│   │   │   ├── router/         # 路由配置
+│   │   │   ├── views/          # 页面视图（仪表盘、角色管理页、系统设置页）
+│   │   │   └── App.vue         # 根组件
+│   │   ├── package.json        # 后台依赖与脚本
+│   │   └── vite.config.js      # Vite构建配置
+│   │
+│   ├── mobile-h5/              # 移动端对话界面 (uni-app + Vue3)
+│   │   ├── pages/              # uni-app的页面目录（首页、聊天页）
+│   │   ├── static/             # 移动端静态资源（角色立绘等）
+│   │   ├── uni_modules/        # uni-app插件市场下载的模块
+│   │   ├── App.vue             # uni-app应用配置
+│   │   ├── pages.json          # uni-app全局页面配置
+│   │   └── manifest.json       # uni-app应用打包配置
+│   │
+│   └── api-server/             # 统一业务后端 (FastAPI)
+│       ├── app/                # 后端核心代码包
+│       │   ├── main.py         # FastAPI 应用入口（启动文件）
+│       │   ├── api/            # API路由层（处理HTTP请求与响应）
+│       │   ├── core/           # 核心配置（环境变量、安全认证）
+│       │   ├── models/         # 数据库模型（定义角色、对话记录表结构）
+│       │   ├── schemas/        # Pydantic数据校验模型（请求/响应的数据结构）
+│       │   ├── services/       # 业务逻辑层（角色CRUD、大模型代理调用、TTS处理）
+│       │   └── utils/          # 辅助工具函数（日志记录、提示词拼接等）
+│       ├── .env                # 环境变量（本地模型地址、密钥等）
+│       └── requirements.txt    # Python依赖列表
+│
+├── docs/                       # 【文档层】存放项目PRD、API接口文档、设计稿
+├── .gitignore                  # Git忽略文件配置（排除node_modules、.env等）
+└── README.md                   # 项目总览说明（包含如何安装和启动三个子项目）
+```<websource>source_group_web_1</websource>
+
+### 💡 结构设计的几个核心考量：
+
+1. **前后端职责彻底解耦**：
+   * `apps/admin-web` 和 `apps/mobile-h5` 纯粹负责页面渲染和用户交互，它们通过 HTTP 请求去调用 `api-server` 提供的接口。
+   * `apps/api-server` 是整个系统的“大脑”。它不仅负责存取数据库里的角色信息，更重要的是承担**大模型代理层（Model Proxy）**的工作。它会把你后台配置的“性格、身份”动态拼接到 System Prompt 中，再通过流式响应（SSE）将本地 Ollama/vLLM 的结果转发给移动端<websource>source_group_web_2</websource>。
+
+2. **符合 FastAPI 的最佳实践**：
+   * 在后端 `app/` 目录下，严格区分了 `api`（路由）、`services`（业务逻辑）和 `schemas`（数据模型）。这种分层架构能防止代码随着功能增加而变得混乱，未来如果要加复杂的 RAG 或 Agent 编排，直接在 `services` 里扩展即可，非常清晰<websource>source_group_web_3</websource>。
+
+3. **方便 AI 编程工具理解**：
+   * 当你使用 Cursor 或 Claude Code 时，这种清晰的树状结构能让 AI 迅速定位：“哦，改角色字段要去 `admin-web` 的表单和 `api-server` 的 `models` 里同步修改”，极大提升它的编码准确率。
